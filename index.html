@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Carlos Figueredo — DevOps / Platform Engineer</title>
+  <meta name="description" content="Portfolio de Carlos Figueredo, DevOps y Platform Engineer especializado en AWS, Kubernetes, Terraform y GitOps. Asuncion, Paraguay." />
+  <meta property="og:title" content="Carlos Figueredo — DevOps / Platform Engineer" />
+  <meta property="og:description" content="Infrastructure as code, cloud-native y Internal Developer Platforms en AWS." />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/main.css" />
+</head>
+<body>
+
+<!-- ===== NAV ===== -->
+<nav class="nav" role="navigation" aria-label="Navegacion principal">
+  <div class="container nav-inner">
+    <span class="nav-logo">~/carlos-figueredo</span>
+    <ul class="nav-links">
+      <li><a href="#sobre-mi">Sobre mi</a></li>
+      <li><a href="#habilidades">Habilidades</a></li>
+      <li><a href="#experiencia">Experiencia</a></li>
+      <li><a href="#certificaciones">Certs</a></li>
+      <li><a href="#blog">Blog</a></li>
+      <li><a href="#contacto">Contacto</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- ===== HERO ===== -->
+<header class="hero" id="sobre-mi">
+  <div class="container">
+    <p class="hero-eyebrow">Hola, soy Carlos</p>
+    <h1>DevOps &amp; <span>Platform Engineer</span></h1>
+    <p class="hero-desc">
+      Mas de 7 anos construyendo infraestructura cloud en AWS, automatizando
+      con Terraform y GitOps, y operando plataformas Kubernetes de alta
+      disponibilidad. Especializado en Internal Developer Platforms
+      multi-tenant para equipos de desarrollo.
+    </p>
+    <div class="hero-actions">
+      <a href="blog/index.html" class="btn btn-primary">Ver blog tecnico</a>
+      <a href="docs/cv-carlos-figueredo.pdf" class="btn btn-outline" target="_blank" rel="noopener">Descargar CV</a>
+      <a href="#contacto" class="btn btn-outline">Contacto</a>
+    </div>
+    <div class="hero-badges">
+      <span class="badge badge-cert">✓ AWS Solutions Architect Associate</span>
+      <span class="badge badge-cert">✓ KCNA — Kubernetes &amp; Cloud Native</span>
+      <span class="badge badge-cert">✓ OCI Foundations</span>
+      <span class="badge">📍 Asuncion, Paraguay</span>
+      <span class="badge">🌐 ES / EN</span>
+    </div>
+  </div>
+</header>
+
+<hr class="divider" />
+
+<!-- ===== HABILIDADES ===== -->
+<section class="section" id="habilidades" aria-labelledby="habilidades-heading">
+  <div class="container">
+    <div class="section-heading">
+      <p class="section-title">Stack tecnico</p>
+      <h2 id="habilidades-heading">Habilidades</h2>
+    </div>
+    <div class="skills-grid">
+
+      <div class="skill-card">
+        <div class="skill-card-icon">☁️</div>
+        <h3>Cloud — AWS</h3>
+        <div class="skill-tags">
+          <span class="tag">EKS</span><span class="tag">ECS</span>
+          <span class="tag">RDS / Aurora</span><span class="tag">DocumentDB</span>
+          <span class="tag">ElastiCache</span><span class="tag">MSK</span>
+          <span class="tag">AWS Backup</span><span class="tag">Organizations</span>
+          <span class="tag">SCP</span><span class="tag">AWS Config</span>
+          <span class="tag">CloudFront</span><span class="tag">Route 53</span>
+          <span class="tag">WAF</span><span class="tag">IAM</span>
+        </div>
+      </div>
+
+      <div class="skill-card">
+        <div class="skill-card-icon">🏗️</div>
+        <h3>IaC &amp; Automatizacion</h3>
+        <div class="skill-tags">
+          <span class="tag">Terraform</span><span class="tag">Terraform Cloud</span>
+          <span class="tag">Modulos reutilizables</span>
+          <span class="tag">Bash</span><span class="tag">Python</span>
+          <span class="tag">CloudFormation</span>
+        </div>
+      </div>
+
+      <div class="skill-card">
+        <div class="skill-card-icon">⚙️</div>
+        <h3>Contenedores &amp; Orquestacion</h3>
+        <div class="skill-tags">
+          <span class="tag">Kubernetes</span><span class="tag">Amazon EKS</span>
+          <span class="tag">Docker</span><span class="tag">ArgoCD</span>
+          <span class="tag">Helm</span>
+        </div>
+      </div>
+
+      <div class="skill-card">
+        <div class="skill-card-icon">🚀</div>
+        <h3>CI/CD &amp; GitOps</h3>
+        <div class="skill-tags">
+          <span class="tag">GitHub Actions</span>
+          <span class="tag">Self-hosted runners (K8s)</span>
+          <span class="tag">ArgoCD</span><span class="tag">Jenkins</span>
+          <span class="tag">GitOps</span>
+        </div>
+      </div>
+
+      <div class="skill-card">
+        <div class="skill-card-icon">🔒</div>
+        <h3>Seguridad</h3>
+        <div class="skill-tags">
+          <span class="tag">IAM least privilege</span><span class="tag">SCP</span>
+          <span class="tag">KMS / CMK</span><span class="tag">WAF</span>
+          <span class="tag">IAM Access Analyzer</span>
+          <span class="tag">Secrets Manager</span>
+        </div>
+      </div>
+
+      <div class="skill-card">
+        <div class="skill-card-icon">📊</div>
+        <h3>Observabilidad &amp; Bases de datos</h3>
+        <div class="skill-tags">
+          <span class="tag">New Relic</span><span class="tag">Grafana</span>
+          <span class="tag">PostgreSQL</span><span class="tag">MySQL</span>
+          <span class="tag">DynamoDB</span><span class="tag">Redis / Valkey</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<hr class="divider" />
+
+<!-- ===== EXPERIENCIA ===== -->
+<section class="section" id="experiencia" aria-labelledby="exp-heading">
+  <div class="container">
+    <div class="section-heading">
+      <p class="section-title">Trayectoria</p>
+      <h2 id="exp-heading">Experiencia profesional</h2>
+    </div>
+
+    <div class="timeline">
+
+      <div class="timeline-item">
+        <div class="timeline-header">
+          <span class="timeline-company">ITTI Digital</span>
+          <span class="timeline-date">Abr 2024 — actualidad</span>
+        </div>
+        <p class="timeline-role">Semi Senior DevOps / Platform Engineer</p>
+        <div class="timeline-body">
+          <ul class="timeline-highlights">
+            <li>Migracion de mas de 7 cuentas de clientes a una IDP multi-tenant sobre AWS, con diseno de arquitectura por ambientes y decomiso de infraestructura legada.</li>
+            <li>Infraestructura como codigo con Terraform organizada en modulos reutilizables (VPC, tagging, backups) con governance en produccion.</li>
+            <li>Upgrades de clusters Amazon EKS en produccion y migracion a GitOps con ArgoCD centralizado.</li>
+            <li>Implementacion de estrategia de backups empresarial con AWS Backup: politicas KMS, copias cross-account, auditoria con AWS Config y alertas automaticas.</li>
+            <li>Pipelines CI/CD con GitHub Actions con self-hosted runners en Kubernetes.</li>
+            <li>Despliegue de WAF en balanceadores publicos, habilitacion de IAM Access Analyzer y remediacion de vulnerabilidades.</li>
+            <li>Operacion y modernizacion de EKS, ECS, RDS, DocumentDB, ElastiCache y MSK.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-header">
+          <span class="timeline-company">Sendit S.A.</span>
+          <span class="timeline-date">Jul 2023 — Abr 2024</span>
+        </div>
+        <p class="timeline-role">DevOps Engineer / Administrador de Infraestructura</p>
+        <div class="timeline-body">
+          <ul class="timeline-highlights">
+            <li>Administracion de infraestructura on-premises, AWS y Google Cloud.</li>
+            <li>Implementacion de servicio de chat en tiempo real con infraestructura 100% dockerizada en AWS.</li>
+            <li>Automatizacion de backups y pipelines CI/CD con Jenkins.</li>
+            <li>Configuracion de firewalls pfSense y administracion de Jira y BitBucket.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-header">
+          <span class="timeline-company">Nosotros S.A. (Prodominios.com)</span>
+          <span class="timeline-date">Oct 2018 — Jul 2023</span>
+        </div>
+        <p class="timeline-role">Administrador Principal de Sistemas, Soporte y Desarrollo</p>
+        <div class="timeline-body">
+          <ul class="timeline-highlights">
+            <li>Administracion de servidores Linux: web, bases de datos, monitoreo continuo.</li>
+            <li>Desarrollo y mantenimiento de sitios web (HTML, CSS, PHP, jQuery, Bootstrap) para clientes del sector financiero y automotriz.</li>
+            <li>Soporte tecnico de hosting (cPanel y Plesk): correo, spam y sistema de tickets.</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<hr class="divider" />
+
+<!-- ===== CERTIFICACIONES ===== -->
+<section class="section" id="certificaciones" aria-labelledby="certs-heading">
+  <div class="container">
+    <div class="section-heading">
+      <p class="section-title">Credenciales</p>
+      <h2 id="certs-heading">Certificaciones</h2>
+    </div>
+    <div class="certs-grid">
+      <div class="cert-card">
+        <span class="cert-icon">🏅</span>
+        <div class="cert-info">
+          <h3>AWS Certified Solutions Architect</h3>
+          <p>Associate · Mayo 2026 – Mayo 2029</p>
+        </div>
+      </div>
+      <div class="cert-card">
+        <span class="cert-icon">☸️</span>
+        <div class="cert-info">
+          <h3>KCNA — Kubernetes and Cloud Native Associate</h3>
+          <p>The Linux Foundation · Mar 2025 – Mar 2027</p>
+        </div>
+      </div>
+      <div class="cert-card">
+        <span class="cert-icon">🏅</span>
+        <div class="cert-info">
+          <h3>Oracle Cloud Infrastructure Foundations</h3>
+          <p>Oracle · 2025</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider" />
+
+<!-- ===== BLOG ===== -->
+<section class="section" id="blog" aria-labelledby="blog-heading">
+  <div class="container">
+    <div class="section-heading">
+      <p class="section-title">Escritura tecnica</p>
+      <h2 id="blog-heading">Blog</h2>
+    </div>
+    <div class="blog-grid">
+
+      <article class="blog-card">
+        <div class="blog-card-banner">
+          <span class="blog-card-banner-icon">🔒</span>
+        </div>
+        <div class="blog-card-body">
+          <div class="blog-meta">
+            <span>2024</span>
+            <span class="blog-meta-dot"></span>
+            <span>12 min lectura</span>
+          </div>
+          <h3>Backups centralizados en AWS Organizations con Terraform y CloudFormation StackSets</h3>
+          <p>Arquitectura, estrategia de retencion, vaults air-gapped inmutables y control por tags para proteger datos en decenas de cuentas AWS desde un punto centralizado.</p>
+          <div class="blog-tags">
+            <span class="tag">AWS Backup</span>
+            <span class="tag">Terraform</span>
+            <span class="tag">Organizations</span>
+            <span class="tag">KMS</span>
+          </div>
+          <a href="blog/posts/aws-backup-organizacion.html" class="blog-read-more">Leer articulo →</a>
+        </div>
+      </article>
+
+      <article class="blog-card" style="opacity:0.5; pointer-events:none;">
+        <div class="blog-card-banner">
+          <span class="blog-card-banner-icon">🗄️</span>
+        </div>
+        <div class="blog-card-body">
+          <div class="blog-meta">
+            <span>Proximo</span>
+          </div>
+          <h3>Backups cross-account de Amazon RDS cifrado con aws/rds</h3>
+          <p>El flujo de re-encriptado con vault intermedio y CMK compartida para copiar snapshots de RDS a la cuenta central cuando no es posible usar una CMK propia.</p>
+          <div class="blog-tags">
+            <span class="tag">AWS Backup</span>
+            <span class="tag">RDS</span>
+            <span class="tag">KMS</span>
+            <span class="tag">Lambda</span>
+            <span class="tag">EventBridge</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="blog-card" style="opacity:0.5; pointer-events:none;">
+        <div class="blog-card-banner">
+          <span class="blog-card-banner-icon">📋</span>
+        </div>
+        <div class="blog-card-body">
+          <div class="blog-meta">
+            <span>Proximo</span>
+          </div>
+          <h3>StackSets y AWS Config Rules para auditar cumplimiento de backups</h3>
+          <p>Como usar CloudFormation StackSets para desplegar infraestructura en cuentas hijas automaticamente y AWS Config Rules para validar el estado de cumplimiento de backups en toda la organizacion.</p>
+          <div class="blog-tags">
+            <span class="tag">CloudFormation</span>
+            <span class="tag">StackSets</span>
+            <span class="tag">AWS Config</span>
+          </div>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<hr class="divider" />
+
+<!-- ===== CONTACTO ===== -->
+<section class="section" id="contacto" aria-labelledby="contacto-heading">
+  <div class="container">
+    <div class="section-heading">
+      <p class="section-title">Conectemos</p>
+      <h2 id="contacto-heading">Contacto</h2>
+    </div>
+    <p style="max-width:500px; margin-bottom:2rem;">
+      Estoy disponible para oportunidades freelance, roles full-time y conversaciones sobre infraestructura, plataformas y AWS.
+    </p>
+    <div class="contact-links">
+      <a href="mailto:carlosalberto.figueredoquevedo@gmail.com" class="contact-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 7 10-7"/></svg>
+        carlosalberto.figueredoquevedo@gmail.com
+      </a>
+      <a href="https://linkedin.com/in/carlosfigueredo98" target="_blank" rel="noopener" class="contact-link">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+        linkedin.com/in/carlosfigueredo98
+      </a>
+      <a href="https://github.com/carlitosfigueredo" target="_blank" rel="noopener" class="contact-link">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+        github.com/carlitosfigueredo
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FOOTER ===== -->
+<footer class="footer">
+  <div class="container">
+    <p>Hecho con HTML, CSS y ☕ · Carlos Figueredo · Asuncion, Paraguay</p>
+  </div>
+</footer>
+
+<script src="assets/js/main.js"></script>
+</body>
+</html>

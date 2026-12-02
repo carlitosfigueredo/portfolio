@@ -1,0 +1,90 @@
+@startuml aws-backup-arquitectura
+!define AWSPuml https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/v23.1/dist
+!include AWSPuml/AWSCommon.puml
+!include AWSPuml/Groups/all.puml
+!include AWSPuml/ManagementGovernance/Organizations.puml
+!include AWSPuml/ManagementGovernance/OrganizationsOrganizationalUnit.puml
+!include AWSPuml/ManagementGovernance/CloudFormationStack.puml
+!include AWSPuml/Storage/Backup.puml
+!include AWSPuml/Storage/BackupBackupVault.puml
+!include AWSPuml/Storage/BackupVaultLock.puml
+!include AWSPuml/Storage/BackupAuditManager.puml
+!include AWSPuml/Storage/ElasticBlockStoreVolume.puml
+!include AWSPuml/Storage/SimpleStorageService.puml
+!include AWSPuml/Database/RDS.puml
+!include AWSPuml/Database/DocumentDB.puml
+!include AWSPuml/Database/DynamoDB.puml
+!include AWSPuml/SecurityIdentityCompliance/KeyManagementService.puml
+!include AWSPuml/General/ColdStorage.puml
+
+hide stereotype
+skinparam linetype ortho
+skinparam backgroundColor #FFFFFF
+skinparam ArrowColor #444444
+skinparam ArrowFontSize 11
+
+' ── MANAGEMENT ACCOUNT ──────────────────────────────────────
+AWSAccountGroup(mgmt, "Management Account") {
+  Organizations(orgs, "AWS Organizations", "Backup Policies por OU")
+  OrganizationsOrganizationalUnit(ou, "OU Produccion", "N cuentas miembro")
+  CloudFormationStack(stacksets, "CloudFormation StackSets", "despliegue automatico en cuentas hijas")
+}
+
+' ── CUENTA HIJA (representativa) ────────────────────────────
+AWSAccountGroup(member, "Cuenta miembro (workload)") {
+  RDS(rds, "Amazon RDS", "EnableBackup=true")
+  DocumentDB(docdb, "DocumentDB", "EnableBackup=true")
+  ElasticBlockStoreVolume(ebs, "EBS Volumes", "EnableBackup=true")
+  SimpleStorageService(s3, "Amazon S3", "EnableBackup=true")
+  DynamoDB(dynamo, "DynamoDB", "EnableBackup=true")
+  Backup(backup, "AWS Backup", "plan mensual / anual")
+  BackupBackupVault(srcvault, "Vault origen", "snapshot local")
+}
+
+' ── CUENTA CENTRAL ──────────────────────────────────────────
+AWSAccountGroup(central, "Cuenta central de backups") {
+
+  RegionGroup(sae1, "Region primaria") {
+    BackupBackupVault(monthly_sae1, "Vault mensual", "air-gapped · 366 dias")
+    BackupBackupVault(annual_sae1, "Vault anual", "air-gapped · 5 anos")
+    BackupVaultLock(lock, "Vault Lock", "WORM · inmutable")
+  }
+
+  RegionGroup(use1, "Region secundaria (replica)") {
+    BackupBackupVault(monthly_use1, "Vault mensual", "air-gapped")
+    BackupBackupVault(annual_use1, "Vault anual", "air-gapped")
+  }
+
+  ColdStorage(cold, "Cold Storage", "movimiento automatico")
+  BackupAuditManager(audit, "Backup Audit Manager", "AWS Config + tags")
+}
+
+' ── RELACIONES ──────────────────────────────────────────────
+
+' Organizations aplica politicas al OU
+orgs -down-> ou : aplica Backup Policies
+
+' StackSets despliega en cuentas hijas
+stacksets .right.> member : despliega vaults\ny roles IAM
+
+' Recursos -> AWS Backup -> Vault origen
+rds     --> backup
+docdb   --> backup
+ebs     --> backup
+s3      --> backup
+dynamo  --> backup
+backup  --> srcvault
+
+' Vault origen -> Vaults centrales (mensual y anual)
+srcvault -right-> monthly_sae1 : copia cross-account\n(mensual)
+srcvault -right-> annual_sae1  : copia cross-account\n(anual)
+
+' Replicacion entre regiones
+monthly_sae1 .down.> monthly_use1 : replicacion
+annual_sae1  .down.> annual_use1  : replicacion
+
+' Cold storage
+monthly_sae1 ..> cold : lifecycle
+annual_sae1  ..> cold : lifecycle
+
+@enduml

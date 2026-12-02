@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Backups centralizados en AWS Organizations con Terraform y CloudFormation StackSets — Carlos Figueredo</title>
+  <meta name="description" content="Como disenar e implementar una estrategia de backups centralizada e inmutable en AWS Organizations usando Terraform, AWS Backup y CloudFormation StackSets." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../assets/css/main.css" />
+</head>
+<body>
+
+<nav class="nav">
+  <div class="container nav-inner">
+    <a href="../../index.html" class="nav-logo">~/carlos-figueredo</a>
+    <ul class="nav-links">
+      <li><a href="../../index.html#sobre-mi">Sobre mi</a></li>
+      <li><a href="../../index.html#habilidades">Habilidades</a></li>
+      <li><a href="../../index.html#experiencia">Experiencia</a></li>
+      <li><a href="../index.html">Blog</a></li>
+      <li><a href="../../index.html#contacto">Contacto</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- POST HEADER -->
+<header class="post-header">
+  <div class="container">
+    <a href="../index.html" class="post-back">← Volver al blog</a>
+    <h1>Backups centralizados en AWS Organizations con Terraform y CloudFormation StackSets</h1>
+    <div class="blog-meta" style="margin-top:1rem;">
+      <span>Carlos Figueredo</span>
+      <span class="blog-meta-dot"></span>
+      <span>2024</span>
+      <span class="blog-meta-dot"></span>
+      <span>12 min lectura</span>
+    </div>
+    <div class="post-tags">
+      <span class="tag">AWS Backup</span>
+      <span class="tag">Terraform</span>
+      <span class="tag">AWS Organizations</span>
+      <span class="tag">KMS</span>
+      <span class="tag">CloudFormation StackSets</span>
+    </div>
+  </div>
+</header>
+
+<!-- POST BODY -->
+<main>
+  <div class="container">
+    <article class="post-body">
+
+      <h2>El problema: backups dispersos en muchas cuentas</h2>
+      <p>
+        Cuando operamos una AWS Organization con decenas de cuentas miembro, cada equipo
+        suele gestionar sus backups de forma independiente. El resultado es predecible:
+        retenciones inconsistentes, snapshots que desaparecen cuando se elimina la cuenta
+        origen y ningun punto unico desde donde auditar el cumplimiento.
+      </p>
+      <p>
+        En este articulo explico como disenamos e implementamos una solucion de backups
+        centralizada, inmutable y auditada usando <strong>AWS Backup</strong>,
+        <strong>Terraform</strong> y <strong>CloudFormation StackSets</strong>.
+        Esta es la primera parte de una serie: aqui cubrimos la arquitectura general
+        y la estrategia. En el proximo articulo entramos en el flujo especifico para
+        RDS con la clave administrada de AWS.
+      </p>
+
+      <h2>Los tres pilares de la arquitectura</h2>
+      <p>
+        La solucion se apoya en tres componentes que trabajan en conjunto:
+      </p>
+      <ul>
+        <li>
+          <strong>Cuenta central de backups:</strong> actua como boveda inmutable
+          donde se consolidan los recovery points de mediano y largo plazo de todas
+          las cuentas miembro. Ninguna cuenta de origen tiene permisos para modificar
+          o eliminar lo que esta aqui.
+        </li>
+        <li>
+          <strong>AWS Organizations Backup Policies:</strong> politicas gestionadas
+          centralmente que se aplican de forma automatica a las cuentas hijas a traves
+          de las Organizational Units. No hace falta tocar cada cuenta individualmente.
+        </li>
+        <li>
+          <strong>CloudFormation StackSets:</strong> despliegan la infraestructura
+          necesaria en cada cuenta hija (vaults, roles IAM, CMKs) de forma automatica
+          cada vez que una cuenta nueva entra al OU de produccion.
+        </li>
+      </ul>
+
+      <img
+        src="../../assets/img/aws-backup-arquitectura.png"
+        alt="Diagrama de arquitectura del sistema de backups centralizados en AWS Organizations"
+        loading="lazy"
+      />
+
+      <h2>Que se respalda y por cuanto tiempo</h2>
+      <p>
+        Definimos dos politicas centrales: una mensual y una anual. El criterio de
+        inclusion es simple: cualquier recurso con el tag <code>EnableBackup=true</code>
+        queda cubierto automaticamente por ambas.
+      </p>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Tipo</th>
+              <th>Frecuencia</th>
+              <th>Retencion</th>
+              <th>Tag requerido</th>
+              <th>Destino</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Mensual</td>
+              <td>1ro de cada mes, 05:00 UTC</td>
+              <td>366 dias</td>
+              <td><code>EnableBackup=true</code></td>
+              <td>Air-Gapped Vaults (2 regiones)</td>
+            </tr>
+            <tr>
+              <td>Anual</td>
+              <td>20 de abril, 05:00 UTC</td>
+              <td>5 anos</td>
+              <td><code>EnableBackup=true</code></td>
+              <td>Air-Gapped Vaults (2 regiones)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>
+        Los backups se almacenan en vaults inmutables con replicacion en dos regiones
+        y movimiento automatico a cold storage una vez que superan el periodo de
+        acceso frecuente. Para RDS hay un flujo especifico que cubre el proximo articulo.
+      </p>
+
+      <h2>Inmutabilidad: Logically Air-Gapped Vaults y Vault Lock</h2>
+      <p>
+        La inmutabilidad es el requisito mas critico de toda la arquitectura. Para
+        lograrla usamos dos mecanismos distintos segun el tipo de vault:
+      </p>
+      <ul>
+        <li>
+          <strong>Logically Air-Gapped Vaults</strong> para los backups mensuales
+          y anuales generales. Una vez configurados, no pueden ser eliminados por
+          ninguna cuenta, ni siquiera desde la cuenta raiz de la organizacion.
+          Son la opcion mas robusta que ofrece AWS Backup para retenciones de largo plazo.
+        </li>
+        <li>
+          <strong>Vault Lock (WORM)</strong> para los vaults de RDS en la cuenta
+          central. Configuramos un periodo changeable de 60 dias, despues del cual
+          el lock se vuelve permanente e irreversible.
+        </li>
+      </ul>
+
+      <div class="callout success">
+        <p>
+          <strong>Por que importa:</strong> si una cuenta miembro se ve comprometida,
+          el atacante no tiene forma de borrar los backups en la cuenta central.
+          La inmutabilidad esta garantizada por la plataforma, no por una politica
+          que alguien puede cambiar.
+        </p>
+      </div>
+
+      <h2>Control por tags: simple y escalable</h2>
+      <p>
+        La inclusion de un recurso en el sistema se controla exclusivamente por tags.
+        Cada equipo agrega <code>EnableBackup=true</code> a sus recursos y el sistema
+        los incorpora automaticamente en el siguiente ciclo de backup, sin necesidad
+        de modificar ninguna politica central.
+      </p>
+      <p>
+        Este modelo es conveniente para los equipos: no necesitan conocer los detalles
+        de la infraestructura de backups. Y es conveniente para el equipo de plataforma:
+        las politicas centrales no cambian cada vez que se agrega un recurso nuevo.
+      </p>
+
+      <h2>El codigo</h2>
+      <p>
+        La infraestructura de la cuenta central esta gestionada con Terraform.
+        Los archivos principales para esta parte del sistema son:
+      </p>
+
+      <pre><code>prod/sae1/
+├── monthly_centralized_backups.tf   # Vaults mensuales air-gapped + Org Policy
+├── annual_centralized_backups.tf    # Vaults anuales air-gapped + Org Policy
+├── stacksets.tf                     # Invoca el modulo de StackSets
+└── stacksets/
+    ├── stackset.tf                  # Definicion del CloudFormation StackSet
+    ├── backup.yaml                  # Template desplegado en cada cuenta hija
+    └── variables.tf</code></pre>
+
+      <h3>Vaults air-gapped y politica de Organizations</h3>
+      <p>
+        Cada frecuencia tiene sus propios vaults en dos regiones. La
+        <code>aws_organizations_policy</code> define el plan completo: schedule,
+        ventana de backup, lifecycle a cold storage, copy actions hacia los vaults
+        centrales y seleccion de recursos por tag. Se adjunta directamente al OU
+        de produccion, con lo cual aplica a todas las cuentas hijas sin
+        configuracion adicional.
+      </p>
+      <pre><code class="language-hcl"># Vaults mensuales en dos regiones (logically air-gapped)
+resource "aws_backup_logically_air_gapped_vault" "central_monthly_vault_sae1" {
+  name               = "central-backups-monthly-org-vault-sae1"
+  max_retention_days = 730
+  min_retention_days = 30
+  tags               = module.tagging.tagging
+}
+
+resource "aws_backup_logically_air_gapped_vault" "central_monthly_vault_use1" {
+  provider           = aws.aws-us-east-1
+  name               = "central-backups-monthly-org-vault-use1"
+  max_retention_days = 730
+  min_retention_days = 30
+  tags               = module.tagging.tagging
+}
+
+# Org Backup Policy mensual: aplica a todas las cuentas del OU de produccion
+resource "aws_organizations_policy" "central_monthly_backup_policy" {
+  name        = "central-backups-org-policy-monthly"
+  description = "Politica para backups mensuales a nivel de organizacion"
+  type        = "BACKUP_POLICY"
+
+  content = jsonencode({
+    plans = {
+      "central-backups-monthly-org-plan" = {
+        regions = { "@@assign" = ["sa-east-1", "us-east-1"] }
+        rules = {
+          "monthly-rule" = {
+            schedule_expression             = { "@@assign" = "cron(0 5 1 * ? *)" }
+            start_backup_window_minutes     = { "@@assign" = "480" }
+            complete_backup_window_minutes  = { "@@assign" = "10080" }
+            target_backup_vault_name        = { "@@assign" = "central-backups-monthly-vault" }
+            lifecycle = {
+              move_to_cold_storage_after_days = { "@@assign" = "1" }
+              delete_after_days               = { "@@assign" = "366" }
+            }
+            copy_actions = {
+              "arn:aws:backup:sa-east-1:CENTRAL_ACCOUNT_ID:backup-vault:central-backups-monthly-org-vault-sae1" = {
+                target_backup_vault_arn = { "@@assign" = "arn:aws:backup:sa-east-1:CENTRAL_ACCOUNT_ID:backup-vault:central-backups-monthly-org-vault-sae1" }
+                lifecycle               = {}
+              }
+              "arn:aws:backup:us-east-1:CENTRAL_ACCOUNT_ID:backup-vault:central-backups-monthly-org-vault-use1" = {
+                target_backup_vault_arn = { "@@assign" = "arn:aws:backup:us-east-1:CENTRAL_ACCOUNT_ID:backup-vault:central-backups-monthly-org-vault-use1" }
+                lifecycle = {
+                  move_to_cold_storage_after_days = { "@@assign" = "1" }
+                  delete_after_days               = { "@@assign" = "366" }
+                }
+              }
+            }
+          }
+        }
+        selections = {
+          tags = {
+            EnableBackupTag = {
+              iam_role_arn = { "@@assign" = "arn:aws:iam::$account:role/central-backups-role" }
+              tag_key      = { "@@assign" = "EnableBackup" }
+              tag_value    = { "@@assign" = ["true"] }
+            }
+            CustomKmsKey = {
+              iam_role_arn = { "@@assign" = "arn:aws:iam::$account:role/central-backups-role" }
+              tag_key      = { "@@assign" = "KmsCustom" }
+              tag_value    = { "@@assign" = ["true"] }
+            }
+          }
+        }
+      }
+    }
+  })
+}
+
+resource "aws_organizations_policy_attachment" "central_monthly" {
+  policy_id = aws_organizations_policy.central_monthly_backup_policy.id
+  target_id = var.production_ou_id  # OU de produccion
+}
+
+# Politica del vault: solo cuentas dentro del OU de produccion pueden copiar aqui
+resource "aws_backup_vault_policy" "monthly_sae1" {
+  backup_vault_name = aws_backup_logically_air_gapped_vault.central_monthly_vault_sae1.name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "AllowCopyFromOU"
+      Effect    = "Allow"
+      Principal = { AWS = "*" }
+      Action    = "backup:CopyIntoBackupVault"
+      Resource  = "*"
+      Condition = {
+        "ForAnyValue:StringLike" = {
+          "aws:PrincipalOrgPaths" = var.production_ou_path
+        }
+      }
+    }]
+  })
+}</code></pre>
+
+      <h3>CloudFormation StackSet</h3>
+      <p>
+        El StackSet usa <code>SERVICE_MANAGED</code> con
+        <code>call_as = "DELEGATED_ADMIN"</code>, lo que permite desplegarlo
+        desde una cuenta delegada sin necesidad de usar la cuenta de management
+        directamente. Con <code>managed_execution</code> activo, AWS serializa
+        las operaciones en la misma cuenta para evitar conflictos.
+      </p>
+      <pre><code class="language-hcl">resource "aws_cloudformation_stack_set" "centralized_backups" {
+  name             = "centralized-backups-stackset"
+  permission_model = "SERVICE_MANAGED"
+  call_as          = "DELEGATED_ADMIN"
+  capabilities     = ["CAPABILITY_NAMED_IAM"]
+
+  auto_deployment {
+    enabled                          = false
+    retain_stacks_on_account_removal = false
+  }
+
+  managed_execution {
+    active = true
+  }
+
+  operation_preferences {
+    failure_tolerance_count = 150
+    max_concurrent_count    = 50
+    region_concurrency_type = "PARALLEL"
+  }
+
+  parameters = {
+    BackupAccountID = var.backup_account_id
+    EnvironmentTag  = var.environment_tag
+    ProjectTag      = var.project_tag
+  }
+
+  template_body = file("${path.module}/backup.yaml")
+}</code></pre>
+
+      <h3>Template CloudFormation desplegado en cada cuenta hija</h3>
+      <p>
+        Este es el YAML que el StackSet despliega en cada cuenta miembro. Crea
+        los vaults locales, la CMK con key rotation y multi-region habilitados,
+        y el rol IAM que AWS Backup necesita para ejecutar los planes. La key
+        policy de la CMK permite su uso desde la cuenta central para habilitar
+        las copias cross-account.
+      </p>
+      <pre><code class="language-yaml">AWSTemplateFormatVersion: "2010-09-09"
+Description: Infraestructura de backup en cuentas miembro
+
+Resources:
+
+  MonthlyBackupVault:
+    Type: AWS::Backup::BackupVault
+    Properties:
+      BackupVaultName: central-backups-monthly-vault
+      EncryptionKeyArn: !GetAtt BackupKmsKey.Arn
+
+  AnnualBackupVault:
+    Type: AWS::Backup::BackupVault
+    Properties:
+      BackupVaultName: central-backups-annual-vault
+      EncryptionKeyArn: !GetAtt BackupKmsKey.Arn
+
+  BackupKmsKey:
+    Type: AWS::KMS::Key
+    Properties:
+      Description: CMK para AWS Backup con soporte cross-account
+      EnableKeyRotation: true
+      MultiRegion: true
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowAccountRoot
+            Effect: Allow
+            Principal:
+              AWS: !Sub arn:aws:iam::${AWS::AccountId}:root
+            Action: "kms:*"
+            Resource: "*"
+          - Sid: AllowBackupService
+            Effect: Allow
+            Principal:
+              Service: backup.amazonaws.com
+            Action:
+              - kms:Encrypt
+              - kms:Decrypt
+              - kms:GenerateDataKey
+              - kms:DescribeKey
+            Resource: "*"
+          - Sid: AllowCentralAccount
+            Effect: Allow
+            Principal:
+              AWS: arn:aws:iam::CENTRAL_ACCOUNT_ID:root
+            Action: "kms:*"
+            Resource: "*"
+
+  BackupKmsKeyAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: alias/central-backup-kms-key
+      TargetKeyId: !Ref BackupKmsKey
+
+  BackupRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: central-backups-role
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: backup.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSBackupServiceRolePolicyForBackup
+        - arn:aws:iam::aws:policy/service-role/AWSBackupServiceRolePolicyForRestores
+        - arn:aws:iam::aws:policy/AWSBackupFullAccess
+
+  BackupServiceLinkedRole:
+    Type: AWS::IAM::ServiceLinkedRole
+    Properties:
+      AWSServiceName: backup.amazonaws.com</code></pre>
+
+      <h2>Que sigue</h2>
+      <p>
+        Esta primera parte cubre la arquitectura general y la estrategia de backups.
+        En el proximo articulo entramos en el flujo mas complejo de la implementacion:
+        como hacer copias cross-account de snapshots de RDS cuando las instancias
+        estan cifradas con la clave administrada de AWS (<code>aws/rds</code>),
+        que no puede compartirse entre cuentas de forma nativa, y como resolvimos
+        eso con un vault intermedio, re-encriptado y una Lambda disparada por
+        EventBridge.
+      </p>
+
+      <div class="callout info">
+        <p>
+          <strong>Referencias:</strong><br />
+          <a href="https://docs.aws.amazon.com/aws-backup/latest/devguide/logically-air-gapped-backup-vault.html" target="_blank" rel="noopener">Logically Air-Gapped Vaults — documentacion oficial AWS</a><br />
+          <a href="https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_backup.html" target="_blank" rel="noopener">AWS Organizations Backup Policies</a><br />
+          <a href="https://docs.aws.amazon.com/aws-backup/latest/devguide/aws-backup-audit-manager.html" target="_blank" rel="noopener">AWS Backup Audit Manager</a>
+        </p>
+      </div>
+
+    </article>
+  </div>
+</main>
+
+<hr class="divider" />
+<footer class="footer">
+  <div class="container">
+    <p>Carlos Figueredo · <a href="../index.html">Blog</a> · <a href="../../index.html">Portfolio</a></p>
+  </div>
+</footer>
+
+<script src="../../assets/js/main.js"></script>
+</body>
+</html>

@@ -55,39 +55,39 @@
       <h2>El problema: backups dispersos en muchas cuentas</h2>
       <p>
         Cuando se opera una AWS Organization con decenas de cuentas miembro, cada equipo
-        suele gestionar sus backups de forma independiente. El resultado es predecible:
-        retenciones inconsistentes, snapshots que desaparecen cuando se elimina la cuenta
-        origen y ningun punto unico desde donde auditar el cumplimiento.
+        suele gestiónar sus backups de forma independiente. El resultado es predecible:
+        retenciónes inconsistentes, snapshots que desaparecen cuando se elimina la cuenta
+        origen y ningún punto único desde donde auditar el cumplimiento.
       </p>
       <p>
-        En este articulo explico como disene e implemente una solucion de backups
+        En este artículo explico como diseñé e implemente una solución de backups
         centralizada, inmutable y auditada usando <strong>AWS Backup</strong>,
         <strong>Terraform</strong> y <strong>CloudFormation StackSets</strong>.
-        Esta es la primera parte de una serie: aqui cubro la arquitectura general
-        y la estrategia. En el proximo articulo entro en el flujo especifico para
+        Esta es la primera parte de una serie: aquí cubro la arquitectura general
+        y la estrategia. En el próximo artículo entro en el flujo específico para
         RDS con la clave administrada de AWS.
       </p>
 
       <h2>Los tres pilares de la arquitectura</h2>
       <p>
-        La solucion se apoya en tres componentes que trabajan en conjunto:
+        La solución se apoya en tres componentes que trabajan en conjunto:
       </p>
       <ul>
         <li>
           <strong>Cuenta central de backups:</strong> actua como boveda inmutable
           donde se consolidan los recovery points de mediano y largo plazo de todas
           las cuentas miembro. Ninguna cuenta de origen tiene permisos para modificar
-          o eliminar lo que esta aqui.
+          o eliminar lo que esta aquí.
         </li>
         <li>
-          <strong>AWS Organizations Backup Policies:</strong> politicas gestionadas
-          centralmente que se aplican de forma automatica a las cuentas hijas a traves
+          <strong>AWS Organizations Backup Policies:</strong> políticas gestiónadas
+          centralmente que se aplican de forma automática a las cuentas hijas a traves
           de las Organizational Units. No hace falta tocar cada cuenta individualmente.
         </li>
         <li>
           <strong>CloudFormation StackSets:</strong> despliegan la infraestructura
-          necesaria en cada cuenta hija (vaults, roles IAM, CMKs) de forma automatica
-          cada vez que una cuenta nueva entra al OU de produccion.
+          necesaria en cada cuenta hija (vaults, roles IAM, CMKs) de forma automática
+          cada vez que una cuenta nueva entra al OU de producción.
         </li>
       </ul>
 
@@ -97,11 +97,11 @@
         loading="lazy"
       />
 
-      <h2>Que se respalda y por cuanto tiempo</h2>
+      <h2>Qué se respalda y por cuanto tiempo</h2>
       <p>
-        Defini dos politicas centrales: una mensual y una anual. El criterio de
-        inclusion es simple: cualquier recurso con el tag <code>EnableBackup=true</code>
-        queda cubierto automaticamente por ambas.
+        Defini dos políticas centrales: una mensual y una anual. El criterio de
+        inclusión es simple: cualquier recurso con el tag <code>EnableBackup=true</code>
+        queda cubierto automáticamente por ambas.
       </p>
 
       <div class="table-wrapper">
@@ -126,7 +126,7 @@
             <tr>
               <td>Anual</td>
               <td>20 de abril, 05:00 UTC</td>
-              <td>5 anos</td>
+              <td>5 años</td>
               <td><code>EnableBackup=true</code></td>
               <td>Air-Gapped Vaults (2 regiones)</td>
             </tr>
@@ -136,54 +136,54 @@
 
       <p>
         Los backups se almacenan en vaults inmutables con replicacion en dos regiones
-        y movimiento automatico a cold storage una vez que superan el periodo de
-        acceso frecuente. Para RDS hay un flujo especifico que cubro en el proximo articulo.
+        y movimiento automático a cold storage una vez que superan el periodo de
+        acceso frecuente. Para RDS hay un flujo específico que cubro en el próximo artículo.
       </p>
 
       <h2>Inmutabilidad: Logically Air-Gapped Vaults y Vault Lock</h2>
       <p>
-        La inmutabilidad es el requisito mas critico de toda la arquitectura. Para
+        La inmutabilidad es el requisito más crítico de toda la arquitectura. Para
         lograrla use dos mecanismos distintos segun el tipo de vault:
       </p>
       <ul>
         <li>
           <strong>Logically Air-Gapped Vaults</strong> para los backups mensuales
-          y anuales. Una vez configurados, no pueden ser eliminados por ninguna cuenta,
-          ni siquiera desde la cuenta raiz de la organizacion. Son la opcion mas
-          robusta que ofrece AWS Backup para retenciones de largo plazo.
+          y anuales. Una vez configurados, no pueden ser eliminados por ningúna cuenta,
+          ni siquiera desde la cuenta raíz de la organización. Son la opción mas
+          robusta que ofrece AWS Backup para retenciónes de largo plazo.
         </li>
         <li>
           <strong>Vault Lock (WORM)</strong> para los vaults de RDS en la cuenta
-          central. Configure un periodo changeable de 60 dias, despues del cual
+          central. Configure un periodo changeable de 60 dias, después del cual
           el lock se vuelve permanente e irreversible.
         </li>
       </ul>
 
       <div class="callout success">
         <p>
-          <strong>Por que importa:</strong> si una cuenta miembro se ve comprometida,
+          <strong>Por qué importa:</strong> si una cuenta miembro se ve comprometida,
           el atacante no tiene forma de borrar los backups en la cuenta central.
-          La inmutabilidad esta garantizada por la plataforma, no por una politica
+          La inmutabilidad esta garantizada por la plataforma, no por una política
           que alguien puede cambiar.
         </p>
       </div>
 
       <h2>Control por tags: simple y escalable</h2>
       <p>
-        La inclusion de un recurso en el sistema se controla exclusivamente por tags.
+        La inclusión de un recurso en el sistema se controla exclusivamente por tags.
         Cada equipo agrega <code>EnableBackup=true</code> a sus recursos y el sistema
-        los incorpora automaticamente en el siguiente ciclo de backup, sin necesidad
-        de modificar ninguna politica central.
+        los incorpora automáticamente en el siguiente ciclo de backup, sin necesidad
+        de modificar ningúna política central.
       </p>
       <p>
         Este modelo es conveniente para los equipos: no necesitan conocer los detalles
         de la infraestructura de backups. Y es conveniente para el equipo de plataforma:
-        las politicas centrales no cambian cada vez que se agrega un recurso nuevo.
+        las políticas centrales no cambian cada vez que se agrega un recurso nuevo.
       </p>
 
       <h2>El codigo</h2>
       <p>
-        La infraestructura de la cuenta central esta gestionada con Terraform.
+        La infraestructura de la cuenta central esta gestiónada con Terraform.
         Los archivos principales para esta parte del sistema son:
       </p>
 
@@ -201,9 +201,9 @@
         Cada frecuencia tiene sus propios vaults en dos regiones. La
         <code>aws_organizations_policy</code> define el plan completo: schedule,
         ventana de backup, lifecycle a cold storage, copy actions hacia los vaults
-        centrales y seleccion de recursos por tag. Se adjunta directamente al OU
-        de produccion, con lo cual aplica a todas las cuentas hijas sin
-        configuracion adicional.
+        centrales y selección de recursos por tag. Se adjunta directamente al OU
+        de producción, con lo cual aplica a todas las cuentas hijas sin
+        configuración adicional.
       </p>
       <pre><code class="language-hcl"># Vaults mensuales en dos regiones (logically air-gapped)
 resource "aws_backup_logically_air_gapped_vault" "central_monthly_vault_sae1" {
@@ -307,7 +307,7 @@ resource "aws_backup_vault_policy" "monthly_sae1" {
         <code>call_as = "DELEGATED_ADMIN"</code>, lo que permite desplegarlo
         desde una cuenta delegada sin necesidad de usar la cuenta de management
         directamente. Con <code>managed_execution</code> activo, AWS serializa
-        las operaciones en la misma cuenta para evitar conflictos.
+        las operaciónes en la misma cuenta para evitar conflictos.
       </p>
       <pre><code class="language-hcl">resource "aws_cloudformation_stack_set" "centralized_backups" {
   name             = "centralized-backups-stackset"
@@ -423,10 +423,10 @@ Resources:
     Properties:
       AWSServiceName: backup.amazonaws.com</code></pre>
 
-      <h2>Que sigue</h2>
+      <h2>Qué sigue</h2>
       <p>
         Esta primera parte cubre la arquitectura general y la estrategia de backups.
-        En el proximo articulo entro en el flujo mas complejo de la implementacion:
+        En el próximo artículo entro en el flujo más complejo de la implementación:
         como hacer copias cross-account de snapshots de RDS cuando las instancias
         estan cifradas con la clave administrada de AWS (<code>aws/rds</code>),
         que no puede compartirse entre cuentas de forma nativa, y como lo resolvi

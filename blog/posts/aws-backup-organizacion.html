@@ -54,17 +54,17 @@
 
       <h2>El problema: backups dispersos en muchas cuentas</h2>
       <p>
-        Cuando operamos una AWS Organization con decenas de cuentas miembro, cada equipo
+        Cuando se opera una AWS Organization con decenas de cuentas miembro, cada equipo
         suele gestionar sus backups de forma independiente. El resultado es predecible:
         retenciones inconsistentes, snapshots que desaparecen cuando se elimina la cuenta
         origen y ningun punto unico desde donde auditar el cumplimiento.
       </p>
       <p>
-        En este articulo explico como disenamos e implementamos una solucion de backups
+        En este articulo explico como disene e implemente una solucion de backups
         centralizada, inmutable y auditada usando <strong>AWS Backup</strong>,
         <strong>Terraform</strong> y <strong>CloudFormation StackSets</strong>.
-        Esta es la primera parte de una serie: aqui cubrimos la arquitectura general
-        y la estrategia. En el proximo articulo entramos en el flujo especifico para
+        Esta es la primera parte de una serie: aqui cubro la arquitectura general
+        y la estrategia. En el proximo articulo entro en el flujo especifico para
         RDS con la clave administrada de AWS.
       </p>
 
@@ -99,7 +99,7 @@
 
       <h2>Que se respalda y por cuanto tiempo</h2>
       <p>
-        Definimos dos politicas centrales: una mensual y una anual. El criterio de
+        Defini dos politicas centrales: una mensual y una anual. El criterio de
         inclusion es simple: cualquier recurso con el tag <code>EnableBackup=true</code>
         queda cubierto automaticamente por ambas.
       </p>
@@ -137,13 +137,13 @@
       <p>
         Los backups se almacenan en vaults inmutables con replicacion en dos regiones
         y movimiento automatico a cold storage una vez que superan el periodo de
-        acceso frecuente. Para RDS hay un flujo especifico que cubre el proximo articulo.
+        acceso frecuente. Para RDS hay un flujo especifico que cubro en el proximo articulo.
       </p>
 
       <h2>Inmutabilidad: Logically Air-Gapped Vaults y Vault Lock</h2>
       <p>
         La inmutabilidad es el requisito mas critico de toda la arquitectura. Para
-        lograrla usamos dos mecanismos distintos segun el tipo de vault:
+        lograrla use dos mecanismos distintos segun el tipo de vault:
       </p>
       <ul>
         <li>
@@ -154,7 +154,7 @@
         </li>
         <li>
           <strong>Vault Lock (WORM)</strong> para los vaults de RDS en la cuenta
-          central. Configuramos un periodo changeable de 60 dias, despues del cual
+          central. Configure un periodo changeable de 60 dias, despues del cual
           el lock se vuelve permanente e irreversible.
         </li>
       </ul>
@@ -426,12 +426,11 @@ Resources:
       <h2>Que sigue</h2>
       <p>
         Esta primera parte cubre la arquitectura general y la estrategia de backups.
-        En el proximo articulo entramos en el flujo mas complejo de la implementacion:
+        En el proximo articulo entro en el flujo mas complejo de la implementacion:
         como hacer copias cross-account de snapshots de RDS cuando las instancias
         estan cifradas con la clave administrada de AWS (<code>aws/rds</code>),
-        que no puede compartirse entre cuentas de forma nativa, y como resolvimos
-        eso con un vault intermedio, re-encriptado y una Lambda disparada por
-        EventBridge.
+        que no puede compartirse entre cuentas de forma nativa, y como lo resolvi
+        con un vault intermedio, re-encriptado y una Lambda disparada por EventBridge.
       </p>
 
       <div class="callout info">

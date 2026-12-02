@@ -181,7 +181,7 @@
         las políticas centrales no cambian cada vez que se agrega un recurso nuevo.
       </p>
 
-      <h2>El codigo</h2>
+      <h2>El código</h2>
       <p>
         La infraestructura de la cuenta central esta gestiónada con Terraform.
         Los archivos principales para esta parte del sistema son:
@@ -261,11 +261,6 @@ resource "aws_organizations_policy" "central_monthly_backup_policy" {
             EnableBackupTag = {
               iam_role_arn = { "@@assign" = "arn:aws:iam::$account:role/central-backups-role" }
               tag_key      = { "@@assign" = "EnableBackup" }
-              tag_value    = { "@@assign" = ["true"] }
-            }
-            CustomKmsKey = {
-              iam_role_arn = { "@@assign" = "arn:aws:iam::$account:role/central-backups-role" }
-              tag_key      = { "@@assign" = "KmsCustom" }
               tag_value    = { "@@assign" = ["true"] }
             }
           }

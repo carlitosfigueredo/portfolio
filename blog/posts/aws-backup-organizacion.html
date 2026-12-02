@@ -148,9 +148,9 @@
       <ul>
         <li>
           <strong>Logically Air-Gapped Vaults</strong> para los backups mensuales
-          y anuales generales. Una vez configurados, no pueden ser eliminados por
-          ninguna cuenta, ni siquiera desde la cuenta raiz de la organizacion.
-          Son la opcion mas robusta que ofrece AWS Backup para retenciones de largo plazo.
+          y anuales. Una vez configurados, no pueden ser eliminados por ninguna cuenta,
+          ni siquiera desde la cuenta raiz de la organizacion. Son la opcion mas
+          robusta que ofrece AWS Backup para retenciones de largo plazo.
         </li>
         <li>
           <strong>Vault Lock (WORM)</strong> para los vaults de RDS en la cuenta
@@ -187,7 +187,7 @@
         Los archivos principales para esta parte del sistema son:
       </p>
 
-      <pre><code>prod/sae1/
+      <pre><code>backup-iac/
 ├── monthly_centralized_backups.tf   # Vaults mensuales air-gapped + Org Policy
 ├── annual_centralized_backups.tf    # Vaults anuales air-gapped + Org Policy
 ├── stacksets.tf                     # Invoca el modulo de StackSets
@@ -196,7 +196,7 @@
     ├── backup.yaml                  # Template desplegado en cada cuenta hija
     └── variables.tf</code></pre>
 
-      <h3>Vaults air-gapped y politica de Organizations</h3>
+      <h3>Vaults air-gapped y Org Backup Policy</h3>
       <p>
         Cada frecuencia tiene sus propios vaults en dos regiones. La
         <code>aws_organizations_policy</code> define el plan completo: schedule,
@@ -214,7 +214,7 @@ resource "aws_backup_logically_air_gapped_vault" "central_monthly_vault_sae1" {
 }
 
 resource "aws_backup_logically_air_gapped_vault" "central_monthly_vault_use1" {
-  provider           = aws.aws-us-east-1
+  provider           = aws.us-east-1
   name               = "central-backups-monthly-org-vault-use1"
   max_retention_days = 730
   min_retention_days = 30
@@ -233,10 +233,10 @@ resource "aws_organizations_policy" "central_monthly_backup_policy" {
         regions = { "@@assign" = ["sa-east-1", "us-east-1"] }
         rules = {
           "monthly-rule" = {
-            schedule_expression             = { "@@assign" = "cron(0 5 1 * ? *)" }
-            start_backup_window_minutes     = { "@@assign" = "480" }
-            complete_backup_window_minutes  = { "@@assign" = "10080" }
-            target_backup_vault_name        = { "@@assign" = "central-backups-monthly-vault" }
+            schedule_expression            = { "@@assign" = "cron(0 5 1 * ? *)" }
+            start_backup_window_minutes    = { "@@assign" = "480" }
+            complete_backup_window_minutes = { "@@assign" = "10080" }
+            target_backup_vault_name       = { "@@assign" = "central-backups-monthly-vault" }
             lifecycle = {
               move_to_cold_storage_after_days = { "@@assign" = "1" }
               delete_after_days               = { "@@assign" = "366" }
@@ -277,7 +277,7 @@ resource "aws_organizations_policy" "central_monthly_backup_policy" {
 
 resource "aws_organizations_policy_attachment" "central_monthly" {
   policy_id = aws_organizations_policy.central_monthly_backup_policy.id
-  target_id = var.production_ou_id  # OU de produccion
+  target_id = var.production_ou_id
 }
 
 # Politica del vault: solo cuentas dentro del OU de produccion pueden copiar aqui
